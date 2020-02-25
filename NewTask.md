@@ -14,7 +14,7 @@ API, Web and App.
 First, it's good to let other people know what kind of data you want to send.
 Create an example data type inside the folder "models", something like:
 
-```
+```json
 {
   "userKey":"asdasd",
   "studyKey":"asdasd",
@@ -27,7 +27,7 @@ Create an example data type inside the folder "models", something like:
 Also the study description will have to include this type of task.
 Add the task configuration as an example in the `models` folder in the `study_description`.
 As an example:
-```
+```json
 {
   "id":4,
   "type":"temperature",
@@ -51,7 +51,7 @@ manually if they want.
 Then you need to add support on the DB. Create a new file in src/DB to support saving
 and searching of your temperatures:
 
-```
+```javascript
 export default async function (db, logger) {
   let collection = await utils.getCollection(db, 'temperatures')
 
@@ -84,7 +84,7 @@ Also, you need to add these functions to the DB object, check the DB.mjs file to
 Now you can create an endpoint where to save and retrieve these data. Add a file
 in the "routes" folder.
 
-```
+```javascript
 export default async function () {
   var db = await getDB()
 
@@ -139,7 +139,7 @@ You need to add the possibility for the researcher to actually add that task des
 Check inside `src/components/StudyDesignTasks.vue`, where it says `<!-- dropdown content -->`
 The "add" button needs to add a task in the study description:
 
-```
+```html
 <q-item clickable v-close-popup @click.native="addTempT()">
   <q-item-section>
     <q-item-label>Measure temperature Task</q-item-label>
@@ -148,7 +148,7 @@ The "add" button needs to add a task in the study description:
 ```
 
 The `addTempT()` needs to be implemented in the methods section of the component:
-```
+```javascript
 addTempT () {
   this.value.tasks.push({
     id: this.value.tasks.length + 1,
@@ -164,7 +164,7 @@ addTempT () {
 
 You also need to add the configuration interface on the same page.
 We can add:
-```
+```html
 <div v-if="task.type === 'temperature'" class="row">
   <div class="col-4">
     <div class="text-bold">
@@ -186,13 +186,13 @@ But, remember that each task generates a consent item!
 Go and modify `src/components/StudyDesignConsent.vue`.
 In `created()`:
 
-```
+```javascript
 TBD
 ```
 
 then in `generatePrivacy()`:
 
-```
+```javascript
 TBD
 ```
 
@@ -219,7 +219,7 @@ You can follow these steps:
 
 You need to send your data to the server.
 Open `src/modules/API.js` and add the endpoint you need for your temperature:
-```
+```javascript
 // send temperature to server
 sendTemperature: async function (temperature) {
   return axios.post(BASE_URL + '/temperatures', temperature, axiosConfig)
@@ -229,7 +229,7 @@ sendTemperature: async function (temperature) {
 It is also a good idea to have a mock version of it so you can test the task without
 having a running server.
 Simply add this to the `API.mock.js`:
-```
+```javascript
 sendTemperature: async function (temperature) {
   console.log('API - sending temperature', temperature)
   return true
@@ -249,7 +249,7 @@ Let's create a file inside `/src/modules` called `thermometer.js`.
 
 I am not going to write the full code here, but a draft skeleton could work like this:
 
-```
+```javascript
 export default {
   async findSensor (cbk) {
     // scans the bluetooth and calls cbk when a sensor is found
