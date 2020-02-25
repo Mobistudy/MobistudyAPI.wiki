@@ -24,6 +24,30 @@ Create an example data type inside the folder "models", something like:
 }
 ```
 
+Also the study description will have to include this type of task.
+Add the task configuration as an example in the `models` folder in the `study_description`.
+As an example:
+```
+{
+  "id":4,
+  "type":"temperature",
+  "scheduling":{
+    "startEvent":"consent",
+    "startDelaySecs":1000,
+    "untilSecs":100000000,
+    "intervalType":"d",
+    "interval":3,
+    "months":[ ],
+    "monthDays":[ ],
+    "weekDays":[ ]
+  },
+  "allowManual": true,
+}
+```
+
+Here I am assuming that the task has a flag that allows users to specify the temperature
+manually if they want.
+
 Then you need to add support on the DB. Create a new file in src/DB to support saving
 and searching of your temperatures:
 
@@ -111,46 +135,62 @@ This also needs to be added with the other routes, see app.mjs.
 
 ## Web
 
-First, add the task configuration as an example in the models folder (in API project)
-in the study_description. As an example:
-```
-{
-  "id":4,
-  "type":"dataQuery",
-  "scheduling":{
-    "startEvent":"consent",
-    "startDelaySecs":1000,
-    "untilSecs":100000000,
-    "intervalType":"d",
-    "interval":3,
-    "months":[ ],
-    "monthDays":[ ],
-    "weekDays":[ ]
-  },
-  "dataType":"temperature",
-  "allowManual": true,
-}
-```
-
-Here I am assuming that the task has a flag that allows users to specify the temperature
-manually if they want.
-
 You need to add the possibility for the researcher to actually add that task description.
-Check inside src/components/StudyDesignTasks.vue.
-You can add a task definition, right where the other tasks are, as:
+Check inside `src/components/StudyDesignTasks.vue`, where it says `<!-- dropdown content -->`
+The "add" button needs to add a task in the study description:
+
+```
+<q-item clickable v-close-popup @click.native="addTempT()">
+  <q-item-section>
+    <q-item-label>Measure temperature Task</q-item-label>
+  </q-item-section>
+</q-item>
+```
+
+The `addTempT()` needs to be implemented in the methods section of the component:
+```
+addTempT () {
+  this.value.tasks.push({
+    id: this.value.tasks.length + 1,
+    type: 'temperature',
+    scheduling: {
+      // Fill this in. See example from other tasks!
+    },
+    allowManual: false
+  })
+  this.update()
+},
+```
+
+You also need to add the configuration interface on the same page.
+We can add:
+```
+<div v-if="task.type === 'temperature'" class="row">
+  <div class="col-4">
+    <div class="text-bold">
+      Allow manual input:
+    </div>
+    <div class="text-caption">
+      If set, the user can enter the temperature manually.
+    </div>
+  </div>
+  <div class="col q-pl-sm">
+    <q-checkbox v-model="task.allowManual" @input="update()"/>
+  </div>
+</div>
+```
+
+This page should be set now.
+
+But, remember that each task generates a consent item!
+Go and modify `src/components/StudyDesignConsent.vue`.
+In `created()`:
 
 ```
 TBD
 ```
 
-Remember that each task generates a consent item! Go and modify src/components/StudyDesignConsent.vue.
-In "created()":
-
-```
-TBD
-```
-
-then in "generatePrivacy()":
+then in `generatePrivacy()`:
 
 ```
 TBD
@@ -166,13 +206,19 @@ collectedDataTemperature: `\u2022 Body temperature.`,
 taskItemTemperature: `I agree to provide my temperature, {scheduling}`
 ```
 
+This should be all in the web.
+Don't forget to test the whole thing ! You can produce a new study description and
+check that the object that is stored in Arango is the correct one.
+
 ## App
+
+The app is where the task will likely need more code to be developed.
+You can follow these steps:
 
 ### Add support for backend
 
 You need to send your data to the server.
-Open `src/modules/API.js` and add the endopoints you need for your temperature:
-
+Open `src/modules/API.js` and add the endpoint you need for your temperature:
 ```
 // send temperature to server
 sendTemperature: async function (temperature) {
@@ -180,8 +226,9 @@ sendTemperature: async function (temperature) {
 }
 ```
 
-It is also a good idea to have a mock version of it. Simply add this to the `API.mock.js`:
-
+It is also a good idea to have a mock version of it so you can test the task without
+having a running server.
+Simply add this to the `API.mock.js`:
 ```
 sendTemperature: async function (temperature) {
   console.log('API - sending temperature', temperature)
