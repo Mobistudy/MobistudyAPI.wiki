@@ -44,6 +44,7 @@ Roadmap for the whole project, including API, Web and App.
 - [ ] independent security audit
 - [ ] have data collected in separate DB for each study, each study DB can be remote
 - [ ] generalised scoring for forms/questionnaires (a function that generates an array of scores + their names)
+- [ ] deepilnk for invitation study
 
 ## Version 1.1.x (SPAGHETTI)
 
