@@ -19,8 +19,8 @@ Roadmap for the whole project, including API, Web and App.
 - [X] introduce automated tests
 - [ ] invite-only studies
 - [ ] use encrypted db on the app
-- [ ] 6MWT task
-- [ ] step test task
+- [X] 6MWT task
+- [X] step test task
 - [ ] data from wearable(s) task
 - [ ] migrate from moment to [Luxon](https://github.com/moment/luxon)
 - [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
