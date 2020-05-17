@@ -22,7 +22,7 @@ Roadmap for the whole project, including API, Web and App.
 - [X] 6MWT task
 - [X] step test task
 - [ ] data from wearable(s) task
-- [ ] migrate from moment to [Luxon](https://github.com/moment/luxon)
+- [ ] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
 - [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
 - [ ] if no pincode is set on phone, refuse to start the app
 
