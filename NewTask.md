@@ -279,16 +279,57 @@ or you can add a flag inside `quasar.conf.js`. See that file for examples.
 
 ### Add a route
 
-TBD
+Inside src/router/routes.js
+Create a new route, or new routes for your task inside the tasks route.
+For example, if the name of the task is temperature:
+
+```javascript
+{
+    path: '/tasks',
+    component: () => import('layouts/TaskLayout.vue'),
+    children: [
+      ...,
+      { path: '/temperature/:studyKey/:taskID', name: 'temperature', component: () => import('pages/tasks/Temperature') },
+      ...
+    ]
+  }
+```
+
+This implies that you are adding a Vue component, a page, under pages/tasks/ called Temperature.vue
+The default layout is TaskLayout.vue. If you need another one, you will need to create a new root route.
 
 ### Add pages and layout
 
-TBD
-- simple layout
-- one page example with connection and send
-- need images? show how
-- need persistence? show how
+Add your Vue components.
+The component should connect to the device using your hardware abstraction (the Bluetooth protocol), collect the data and send the data to the server.
+
+If you need to include images, place your images inside /src/assets, please create a subfolder.
+
+If needed, you can use the db.js module to store some data.
+
 
 ### Add support in the Tasker
 
-TBD
+Add your task to TaskListItem.vue inside /src/components/. Define: title, main text and icon.
+
+For icons, use [material icons](https://material.io/resources/icons/).
+
+```javascript
+this.title = this.$i18n.t('studies.tasks.dataQuery.title')
+      this.main = this.$i18n.t('studies.tasks.dataQuery.shortDescription')
+      this.icon = 'insert_chart_outlined'
+```
+
+All text must be added to the /src/i18n/. You are welcome to create a new object, but it has to contain studies.tasks + your own task. For example:
+
+```javascript
+{
+  studies: {
+    tasks: {
+      temperature: {
+        title: 'Temperature task'
+      }
+    }
+  }
+}
+```
