@@ -21,13 +21,14 @@ Roadmap for the whole project, including API, Web and App.
 - [ ] use encrypted db on the app
 - [X] 6MWT task
 - [X] step test task
-- [ ] data from wearable(s) task
-- [ ] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
-- [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
+- [X] data from wearable(s) task
 - [ ] if no pincode is set on phone, refuse to start the app
+- [ ] long data should be stored on files
 
 ## Version 0.3.x (BETA)
 
+- [ ] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
+- [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
 - [ ] participants' access to the website
 - [ ] forms can be drafted and be made public
 - [ ] external integrations through a well-defined API (?)
@@ -36,7 +37,7 @@ Roadmap for the whole project, including API, Web and App.
 - [ ] add pictures and markdown text in questions and some fields
 - [ ] educational content, with markdown, pictures and links
 - [ ] new activities like snap a picture, propose educational content
-- [ ] patient's timeline (can use the audit log ?)
+- [ ] patient's timeline on app (can use the audit log ?)
 - [ ] export data in CSV for researchers
 
 ## Version 1.0.x (LAUNCH)
