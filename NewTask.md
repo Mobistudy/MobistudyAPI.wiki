@@ -63,6 +63,14 @@ export default async function (db, logger) {
       return cursor.all()
     },
 
+    async getAllTemperaturesByUser (userKey) {
+      var query = 'FOR temperature in temperatures FILTER data.userKey == @userKey RETURN temperature'
+      let bindings = { userKey: userKey }
+      applogger.trace(bindings, 'Querying "' + query + '"')
+      let cursor = await db.query(query, bindings)
+      return cursor.all()
+    },
+
     async createTemperature (newtemperature) {
       let meta = await collection.save(newtemperature)
       newtemperature._key = meta._key
@@ -81,8 +89,8 @@ I am omitting the imports here for brevity.
 This is the bare minimum, you may need more functions depending on the specific use cases.
 Also, you need to add these functions to the DB object, check the DB.mjs file to see how.
 
-Now you can create an endpoint where to save and retrieve these data. Add a file
-in the "routes" folder.
+Once the database part is sorted, you can create an endpoint where to save and retrieve these data. Add a file
+in the "routes" folder, we can call it `temperatures.mjs`.
 
 ```javascript
 export default async function () {
@@ -130,7 +138,28 @@ export default async function () {
   return router
 }
 ```
-This also needs to be added with the other routes, see app.mjs.
+This also needs to be added with the other routes, see app.mjs. You will have to add something like:
+
+```javascript
+import TemperatureRouter from './routes/temperatures.mjs'
+
+...
+
+app.use(api_prefix, await TemperatureRouter())
+```
+
+Let's not forget when deleting a user or a study! The related data should be deleted as well.
+See the `delete()` functions in routes/studies.mjs and routes/participants.mjs and add the deletion for the temperature also there.
+For example when deleting participants:
+
+```javascript
+// Remove temperatures
+let temperatures = await db.getAllTemperaturesByUser(userKey)
+for (let i = 0; i < temperatures.length; i++) {
+  let tempKey = temperatures[i]._key
+  await db.deleteTemperature(tempKey)
+}
+```
 
 
 ## Web
