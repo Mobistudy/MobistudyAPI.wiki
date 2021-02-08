@@ -59,7 +59,7 @@ export default async function (db, logger) {
     async getAllTemperatures () {
       var query = 'FOR temperature in temperatures RETURN temperature'
       applogger.trace('Querying "' + query + '"')
-      let cursor = await db.query(query)
+      let cursor = await DAO.query(query)
       return cursor.all()
     },
 
@@ -94,12 +94,11 @@ in the "routes" folder, we can call it `temperatures.mjs`.
 
 ```javascript
 export default async function () {
-  var db = await getDB()
 
   router.get('/temperatures', passport.authenticate('jwt', { session: false }), async function (req, res) {
     try {
       // some access control is needed here, check examples from other data types
-      let temperatures = await db.getAllTemperatures()
+      let temperatures = await DAO.getAllTemperatures()
       res.send(temperatures)
     } catch (err) {
       applogger.error({ error: err }, 'Cannot retrieve temperatures')
@@ -112,9 +111,9 @@ export default async function () {
     // skipping access control here
     newtemperature.userKey = req.user._key
     try {
-      newtemperature = await db.createTemperatures(newtemperature)
+      newtemperature = await DAO.createTemperatures(newtemperature)
       // also update task status
-      let participant = await db.getParticipantByUserKey(req.user._key)
+      let participant = await DAO.getParticipantByUserKey(req.user._key)
       if (!participant) return res.status(404)
       let study = participant.studies.find((s) => {
         return s.studyKey === newanswer.studyKey
@@ -124,7 +123,7 @@ export default async function () {
       if (!taskItem) return res.status(400)
       taskItem.lastExecuted = newtemperature.createdTS
       // update the participant
-      await db.replaceParticipant(participant._key, participant)
+      await DAO.replaceParticipant(participant._key, participant)
       res.send(newtemperature)
 
       applogger.info({ userKey: req.user._key, taskId: newtemperature.taskId, studyKey: newtemperature.studyKey }, 'Participant has sent new temperature')
@@ -154,10 +153,10 @@ For example when deleting participants:
 
 ```javascript
 // Remove temperatures
-let temperatures = await db.getAllTemperaturesByUser(userKey)
+let temperatures = await DAO.getAllTemperaturesByUser(userKey)
 for (let i = 0; i < temperatures.length; i++) {
   let tempKey = temperatures[i]._key
-  await db.deleteTemperature(tempKey)
+  await DAO.deleteTemperature(tempKey)
 }
 ```
 

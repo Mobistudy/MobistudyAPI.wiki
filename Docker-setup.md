@@ -5,164 +5,308 @@ It assumes a good understanding of Docker, but it is also meant to be used by th
 As there is a not a solution that will satisfy all possible requirements, here we show some possible setups.
 
 Mobistudy comes with 2 Docker images, one for MobistudyAPI and one for MobistudyWeb.
-In addition, it needs Arango to be running and accessible from MobistudyAPI and, depending on the cases, a reverse proxy for serving both the web and the API.
+In addition, it needs ArangoDB to be running and accessible from MobistudyAPI and, depending on the cases, a reverse proxy for serving both the web and the API.
 
-## Compile docker images
+## Preaparing the server
 
-First of all, you should compile both mobistudy API and web containers:
+We suppose that the server has some Debian-like Linux installed. Different instructions are needed for other environments.
 
+### Install docker
+This is a summary of https://docs.docker.com/install/linux/docker-ce/ubuntu/.
+On other opearting systems, follow Docker's official guides.
+
+Uninstall older versions:
 ```bash
-cd /path/to/mobistudywebrepo
-
-docker build -t mobistudyweb .
-
-cd /path/to/mobistudyapirepo
-
-docker build -t mobistudyapi .
+sudo apt-get remove docker docker-engine docker.io containerd runc
 ```
 
-Now both containers can be used in the next steps.
+Add dependencies:
+```bash
+sudo apt-get update
 
+sudo apt-get install \
+    apt-transport-https \
+    ca-certificates \
+    curl \
+    gnupg-agent \
+    software-properties-common
 
-## Starting Arango
+curl -fsSL https://download.docker.com/linux/debian/gpg | sudo apt-key add -
+```
 
-Run a Docker container with Arango:
+install docker, stable release:
+```bash
+sudo add-apt-repository \
+   "deb [arch=amd64] https://download.docker.com/linux/debian \
+   $(lsb_release -cs) \
+   stable"
+sudo apt-get update
+sudo apt-get install docker-ce docker-ce-cli containerd.io
+```
 
+Check that it's installed:
+```bash
+docker run hello-world
+```
+
+Run Docker on boot:
+```bash
+sudo systemctl enable docker
+```
+
+Allow non root users to run Docker (see https://docs.docker.com/install/linux/linux-postinstall/).
+Create the docker group
+```bash
+sudo groupadd docker
+```
+
+add your user to the group
+```bash
+sudo usermod -aG docker USER
+```
+
+You can check with
+```bash
+id USER
+```
+
+Now logout and login again and run:
+```bash
+docker run hello-world
+```
+You should be good to go.
+
+## Clone the repos
+
+We assume git is installed as command line tool. If not, install it.
+See [this guide](https://www.digitalocean.com/community/tutorials/how-to-install-git-on-ubuntu-18-04) for Ubuntu.
+
+```bash
+git clone https://github.com/Mobistudy/MobistudyAPI.git ./API
+git clone https://github.com/Mobistudy/MobistudyWeb.git ./WEB
+```
+
+## Setup encryption at rest
+
+### Create an encrypted volume
+
+Download veracrypt console from: https://www.veracrypt.fr/en/Downloads.html
+
+Install the package if it exists (`sudo apt install ./name.deb`), or use the manual installation process otherwise.
+
+Follow the instructions [here](https://kifarunix.com/how-to-use-veracrypt-on-command-line-to-encrypt-drives-on-ubuntu-18-04/).
+
+Create an encrypted volume with:
+```bash
+veracrypt -t -c
+```
+Next:
+* Choose 1: normal.
+* Enter a path, for example ./mobidata
+* Enter size of the volume: for example 10G
+* Encryptiuon algorithm: AES
+* Hash algorithm: SHA-512
+* Filesystem: Ext4
+* Leave PIM and keyfile path emtpy.
+
+Create a folder where to mount the encrypted volume, for example:
+```bash
+sudo mkdir ./datamnt
+```
+
+Next, mount the encrypted volume:
+```bash
+veracrypt PATH_TO_VOLUME_FILE ./datamnt
+```
+Enter the password and skip PIM andd keyfile.
+
+This will likely mount the folder as root and you won't be able to write in it, so change the owner and group back to the current user:
+```bash
+chown USER datamnt
+chown :GROUP datamnt
+```
+Now you should be able to cd into datamnt and read and write files there.
+
+### (optional) Tell docker to use the encrypted folder
+
+This may be needed if you want to keep data into containers or volumes.
+
+Create a directory inside datamnt called docker
+```bash
+mkdir docker
+```
+
+Instructions taken from [here](https://www.guguweb.com/2019/02/07/how-to-move-docker-data-directory-to-another-location-on-ubuntu/):
+```bash
+sudo service docker stop
+```
+
+Add a file named daemon.json under the directory /etc/docker. The file should have this content:
+```json
+{ 
+   "data-root": "/path/to/your/docker" 
+}
+```
+
+Copy the content of the old folder:
+```bash
+sudo rsync -aP /var/lib/docker/ /path/to/your/docker
+```
+
+Start docker:
+```bash
+sudo service docker start
+```
+
+## Setup containers
+
+### Create a virtual network
+
+We need a virtual network, let's call it mobinet
+
+```bash
+docker network create mobinet
+```
+
+### Start ArangoDB
+
+First create either a volume or a folder inside the encrypted partition where to store the database data permanently
+
+Run a Docker container with ArangoDB, make sure the root password is well set:
 ```bash
 docker run -e ARANGO_ROOT_PASSWORD=xxxxxxxxx -d \
-      -v /local/path/to/arangofiles:/var/lib/arangodb3 \
-      --name mobistudyarango \
-      arangodb:3.4
+      -v path/to/folder/or/volume:/var/lib/arangodb3 \
+      --name mobidb \
+      --net=mobinet \
+      arangodb:3.7
 ```
 
-The first time you run it, you will need to initialise the database.
-You can do it by creating an arangosh script like the following:
+Check that it's runninng with:
+```bash
+docker ps
+```
 
+If it's the first time you run it, you need to initialise the database.
+Open the arango shell with:
+```bash
+docker exec -it mobidb arangosh --server.password xxxxxxxxx 
+```
+
+And then run the following script:
 ```javascript
 db._createDatabase("mobistudy");
 var users = require("@arangodb/users");
 users.save("mobistudy", "xxxxxxxxx");
 users.grantDatabase("mobistudy", "mobistudy");
 ```
+Exit with `exit`.
 
-You can call this file: initarango.js. Then call: 
 
+## Compile and run the API
+
+First create either a volume or a folder inside the encrypted partition where to store the server logs data permanently.
+
+Compile the mobistudy API:
 ```bash
-docker exec -it mobistudyarango arangosh --server.password xxxxxxxxx --javascript.execute initarango.js
+docker build -t mobistudyapi .
 ```
 
-to execute the arangosh script.
-
-Alternatively, you can copy this file into /docker-entrypoint-initdb.d/ of the container instance, the script will be executed automatically at initiation:
-
-```bash
-docker run -e ARANGO_ROOT_PASSWORD=xxxxxxxxx -d \
-      -v /local/path/to/arangofiles:/var/lib/arangodb3 \
-	  -v /local/path/to/initarango.js:/docker-entrypoint-initdb.d/initarango.js \
-      --name mobistudyarango \
-      arangodb:3.4
-```
-
-
-## Link Arango and the API
-
-Now you need to tell Docker to link the API and the database.
-
-We will not use --link as it is being deprecated, instead, we will create a network:
-
-```bash
-docker network create mobistudynetwork
-```
-
-Start Arango within that network:
-
-```bash
-docker run -e ARANGO_ROOT_PASSWORD=xxxxxxxxx -d \
-	-v /local/path/to/initarango.js:/docker-entrypoint-initdb.d/initarango.js \
-	-v /local/path/to/arangofiles:/var/lib/arangodb3 \
-    --name mobistudyarango \
-	--net=mobistudynetwork \
-    arangodb:3.4
-```
-
-Notice that we mapped the data generated by Arango to a local folder!
-This is in order for the data to be persistent.
-
-Then you run the API with:
-
+Then you run the API with the following. Make sure to set all passwords correctly
 ```bash
 docker run -d \
-    -p 80:8080 \
-    -v /local/path/to/logs:/usr/src/app/logs \
-	--net=mobistudynetwork \
+    -v path/to/folder/or/volume:/usr/src/app/logs \
+	  --net=mobinet \
     -e WEB_CLUSTER=true \
     -e LOGS_FOLDER=logs \
     -e LOGS_ROTATIONSIZE=5M \
-	-e LOGS_LEVEL=30 \
+	  -e LOGS_LEVEL=30 \
     -e AUTH_SECRET=xxxxx \
     -e AUTH_TOKEN_EXPIRES="30 days" \
-	-e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
-	-e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
-	-e DB_HOST=mobistudyarango \
-	-e DB_PORT=8529 \
+	  -e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
+	  -e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
+	  -e DB_HOST=mobidb \
+	  -e DB_PORT=8529 \
     -e DB_NAME=mobistudy \
     -e DB_USER=mobistudy \
     -e DB_PASSWORD=xxxxxxxxx \
-    -e GMAIL_EMAIL=mobystudy@gmail.com \
-    -e GMAIL_CLIENTID=zzzzzzzzz \
-    -e GMAIL_PROJECTID=zzzzzzzzz \
-    -e GMAIL_SECRET=zzzzzzzzz \
-    -e GMAIL_REFESHTOKEN=zzzzzzzzz \
-    --name mobistudyapi \
+    -e OUTLOOK_EMAIL=mobsitudy@mau.se\
+    -e OUTLOOK_PASSWORD=zzzzzzzz \
+    --name mobiapi \
     mobistudyapi
 ```
 If you connect to host/api you should now see a reply.
 
-Notice that we did specify the DB host as `mobistudyarango`, which is automatically created by Docker within the network.
+Notice that we did specify the DB host as `mobidb`, which is automatically created by Docker within the network.
 
-## Add the static web interface
 
-As the commit history of this wiki page shows, I have tried to setup the web interface with an independent web server and with a reverse proxy to route requests to the api to this node server.
-I wanted this especially for allowing the API to be on a different subdomain, like api.mobistudy.org, but I got stuck with allowing CORS and failed miserably.
-
-So I'll opt for a simpler solution: the API server will also serve the static content, all on the same domain.
-
-Supposing that mobistudyapi and mobistudyarango containers are running as above, start mobistudyweb:
-
+If you have the logs stored in a volume and want to look into the logs, you can list the files with:
 ```bash
-docker run  -d --name mobistudyweb mobistudyweb
+docker run --rm -i -v=mobistudylogsvolume:/tmp/myvolume busybox find /tmp/myvolume
 ```
-
-Then copy the content of the static web into a temporary folder and from there into mobsitudy API:
-
+And open one file with:
 ```bash
-docker cp  mobistudyweb:/usr/share/nginx/html/ /tmp/mobistudy/public
-
-docker create mobistudyweb
-
-docker cp  /tmp/mobistudy/public mobistudyapi:/usr/src/app/
-```
-
-Now we can remove the temporary folder and mobistudyweb
-
-```bash
-rm -rf /tmp/mobistudy
-docker rm -f mobistudyweb
+docker run --rm -i -v=mobistudylogsvolume:/tmp/myvolume busybox cat /tmp/myvolume/app.log
 ```
 
 
-## Cleanup
+## Add web interface and reverse proxy
+We will use Caddy as reverse proxy also because it support Letsencrypt certificates.
 
-If run into an issue and want to cleanup everything:
-
+Compile the web interface container:
 ```bash
+docker build -t mobistudyweb .
+```
+
+Then create a [caddyfile](https://caddyserver.com/docs/caddyfile) somewhere on your system, like the following:
+```
+# Simple HTTP (not secure)
+:80
+root * /var/www
+reverse_proxy /api/* mobiapi:8080 {
+ header_up Host {http.reverse_proxy.upstream.hostport}
+}
+file_server
+```
+
+Run it:
+```bash
+docker run  -d \
+-p 80:80 \
+-v path/to/Caddyfile:/etc/caddy/Caddyfile \
+-v path/to/folder/or/volume:/data \
+--net=mobinet \
+--name mobiweb \
+mobistudyweb
+```
+
+To support Letsencrypt:
+
+```
+# Simple HTTP (not secure)
+app.mobistudy.org
+root * /var/www
+reverse_proxy /api/* mobiapi:8080 {
+ header_up Host {http.reverse_proxy.upstream.hostport}
+}
+file_server
+```
+
+## Setup backup
+
+
+## Clean up Docker mess
+
+If you need to cleanup docker stuff:
+
+```
 docker rm $(docker ps -a -q)
 docker rmi $(docker images -q)
 docker system prune -a
 docker system prune --volumes
 ```
 
-[Here](https://www.digitalocean.com/community/tutorials/how-to-remove-docker-images-containers-and-volumes) you can find a good guide about cleaning up space.
+Be aware that removing the docker instances will remove also the persistent files, therefore the DB and the logfiles unless you have placed these outside of the containers.
+
 
 ## Docker compose
 
