@@ -291,6 +291,17 @@ reverse_proxy /api/* mobiapi:8080 {
 file_server
 ```
 
+and run it on the HTTPS port instead
+```bash
+docker run  -d \
+-p 443:443 \
+-v path/to/Caddyfile:/etc/caddy/Caddyfile \
+-v path/to/folder/or/volume:/data \
+--net=mobinet \
+--name mobiweb \
+mobistudyweb
+```
+
 ## Setup backup
 
 
