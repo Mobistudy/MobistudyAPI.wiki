@@ -17,12 +17,14 @@ Roadmap for the whole project, including API, Web and App.
 - [X] migrate to quasar 1.0.0
 - [X] internationalisation
 - [X] introduce automated tests
-- [ ] invite-only studies
-- [ ] use encrypted db on the app
+- [X] invite-only studies
+- [X] use encrypted db on the app
 - [X] 6MWT task
+- [X] Queen's college step test
+- [X] data collection from a wearable device 
 - [X] step test task
 - [X] data from wearable(s) task
-- [ ] if no pincode is set on phone, refuse to start the app
+- [X] if no pincode is set on phone, refuse to start the app
 - [ ] long data should be stored on files
 
 ## Version 0.3.x (BETA)
