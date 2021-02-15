@@ -266,6 +266,7 @@ reverse_proxy /api/* mobiapi:8080 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
 file_server
+encode zstd gzip
 ```
 
 Run it:
@@ -279,7 +280,7 @@ docker run  -d \
 mobistudyweb
 ```
 
-To support Letsencrypt:
+To support Letsencrypt (assuming youorr DNS is configured to app.mobistudy.org):
 
 ```
 # Simple HTTP (not secure)
@@ -289,6 +290,7 @@ reverse_proxy /api/* mobiapi:8080 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
 file_server
+encode zstd gzip
 ```
 
 and run it on the HTTPS port instead
@@ -302,8 +304,9 @@ docker run  -d \
 mobistudyweb
 ```
 
-## Setup backup
+## Setup backups
 
+TBD
 
 ## Clean up Docker mess
 
@@ -317,126 +320,5 @@ docker system prune --volumes
 ```
 
 Be aware that removing the docker instances will remove also the persistent files, therefore the DB and the logfiles unless you have placed these outside of the containers.
-
-
-## Docker compose
-
-Here is a docker-compose configuration file that puts everything together.
-Given that it is not possible to copy files among containers with docker-compose, we mount an external volume and use that for keeping the static content of the website.
-It assumes that initarango.js has been created in the host machine.
-
-Remeber to customise this file according to your actual environment.
- 
-```yaml
-version: '3'
-services:
-  mobistudyarango:
-    image: arangodb:3.4
-    environment:
-      - ARANGO_ROOT_PASSWORD=pazzw0r
-    restart: unless-stopped
-    volumes:
-      - "path/to/arango/:/var/lib/arangodb3"
-      - "/path/to/arango/initarango.js:/docker-entrypoint-initdb.d/initarango.js"
-  mobistudyapi:
-    build: https://github.com/Mobistudy/MobistudyAPI.git
-    ports:
-      - 80:8080
-    environment:
-      - WEB_CLUSTER=true
-      - LOGS_FOLDER=logs
-      - LOGS_ROTATIONSIZE=5M
-      - AUTH_SECRET=xxxxx
-      - AUTH_TOKEN_EXPIRES=30 days
-      - AUTH_ADMIN_EMAIL=admin@mobistudy.org
-      - AUTH_ADMIN_PASSWORD=adminpassword
-      - DB_HOST=mobistudyarango
-      - DB_PORT=8529
-      - DB_NAME=username
-      - DB_USER=password
-      - DB_PASSWORD=pazzw0r
-      - GMAIL_EMAIL=mobistudy@gmail.com
-      - GMAIL_CLIENTID=wwwwwwwwww
-      - GMAIL_PROJECTID=mobsitudy
-      - GMAIL_SECRET=vvvvvvvvvvvvv
-      - GMAIL_REFESHTOKEN=uuuuuuuuuuuu
-    restart: unless-stopped
-    depends_on:
-      - mobistudyarango
-    volumes:
-      - "path/to/logs/:/usr/src/app/logs"
-      - staticweb:/usr/src/app/public
-  mobistudyweb:
-    build: https://github.com/Mobistudy/MobistudyWeb.git
-    command: /bin/sh -c "rm -rf /usr/share/nginx/html && cp -a /usr/share/nginx/html/. /usr/src/app/public/" # here we do not run the web server, but we copy the static content into the volume
-    volumes:
-      - staticweb:/usr/src/app/public/
-    depends_on:
-      - mobistudyapi
-volumes:
-  staticweb:
-```
-
-To run it:
-
-```bash
-docker-compose build mobistudy
-docker-compose up --no-deps -d mobistudy
-```
-
-If this fails, retry. Sometimes Arango takes some time to create all the needed folders and is not ready when the API tries to connect to it.
-
-## Harden security
-
-Here we explain some tricks to make the installation more secure.
-
-### HTTPS with letsencrypt
-
-TBD
-
-### Encrypt log files and database
-
-TBD
-
-The strategy here is to use an encrypted volume on the host computer.
-Supposing the host uses Linux:
-
-
-
-### Store passwords with Docker secrets
-
-TBD
-
-Guidelines: [here](https://medium.com/lucjuggery/from-env-variables-to-docker-secrets-bc8802cacdfd)
-
-### Use non root
-
-This is still experimental, so you wouldn't probably do it in production.
-We haven't tested it with mobistudy.
-
-Create a user:
-
-```
-useradd -m mobistudy
-```
-
-As mobistudy user:
-
-```
-curl -sSL https://get.docker.com/rootless | sh
-```
-
-Run `id` to know what id the user has, then run docker as non-root:
-
-```
-export XDG_RUNTIME_DIR=/tmp/docker-ID
-export PATH=/home/mobistudy/bin:$PATH
-export DOCKER_HOST=unix:///tmp/docker-ID/docker.sock
-
-/home/mobistudy/bin/dockerd-rootless.sh --experimental --storage-driver vfs
-```
-This should be done in a script and run in the background.
-
-Now you can run docker using mobistudy as a user.
 
 
