@@ -230,6 +230,7 @@ docker run -d \
     -e DB_USER=mobistudy \
     -e DB_PASSWORD=xxxxxxxxx \
     -e OUTLOOK_EMAIL=mobsitudy@mau.se\
+    -e OUTLOOK_USER=UUUUUUU \ 
     -e OUTLOOK_PASSWORD=zzzzzzzz \
     --name mobiapi \
     mobistudyapi
