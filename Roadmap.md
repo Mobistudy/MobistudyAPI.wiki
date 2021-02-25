@@ -14,9 +14,10 @@ Roadmap for the whole project, including API, Web and App.
 ## Version 0.2.x (ALPHA)
 
 - [X] Docker image for the server
-- [X] migrate to quasar 1.0.0
+- [X] migrate to quasar 1.x
 - [X] internationalisation
 - [X] introduce automated tests
+- [X] if no pincode is set on phone, refuse to start the app
 - [X] invite-only studies
 - [X] use encrypted db on the app
 - [X] 6MWT task
@@ -24,11 +25,11 @@ Roadmap for the whole project, including API, Web and App.
 - [X] data collection from a wearable device 
 - [X] step test task
 - [X] data from wearable(s) task
-- [X] if no pincode is set on phone, refuse to start the app
-- [ ] long data should be stored on files
+- [ ] peak flow meter task
 
 ## Version 0.3.x (BETA)
 
+- [ ] long data should be stored on files
 - [ ] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
 - [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
 - [ ] participants' access to the website
