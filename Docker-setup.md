@@ -323,3 +323,20 @@ docker system prune --volumes
 Be aware that removing the docker instances will remove also the persistent files, therefore the DB and the logfiles unless you have placed these outside of the containers.
 
 
+# Restart the server
+
+If you need to restart the machine, once you've logged onto it:
+
+Mount the Veracrypt volume:
+```bash
+veracrypt PATH_TO_VOLUME_FILE ./datamnt
+```
+skip PIM and keyfile, say No to "Protect hidden volume" and use the current user's password when asked for "Enter your user password or administrator password"
+
+Then restart the Docker containers:
+
+```bash
+docker start mobidb
+docker start mobiapi
+docker start mobiweb
+```
