@@ -281,10 +281,9 @@ docker run  -d \
 mobistudyweb
 ```
 
-To support Letsencrypt (assuming youorr DNS is configured to app.mobistudy.org):
+To support Letsencrypt (assuming youor DNS is configured to app.mobistudy.org):
 
 ```
-# Simple HTTP (not secure)
 app.mobistudy.org
 root * /var/www
 reverse_proxy /api/* mobiapi:8080 {
@@ -293,6 +292,7 @@ reverse_proxy /api/* mobiapi:8080 {
 file_server
 encode zstd gzip
 ```
+
 
 and run it on the HTTPS port instead
 ```bash
