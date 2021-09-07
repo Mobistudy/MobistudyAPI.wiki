@@ -266,6 +266,9 @@ root * /var/www
 reverse_proxy /api/* mobiapi:8080 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
+reverse_proxy /datadownload/* mobiapi:8080 {
+ header_up Host {http.reverse_proxy.upstream.hostport}
+}
 file_server
 encode zstd gzip
 ```
@@ -287,6 +290,9 @@ To support Letsencrypt (assuming youor DNS is configured to app.mobistudy.org):
 app.mobistudy.org
 root * /var/www
 reverse_proxy /api/* mobiapi:8080 {
+ header_up Host {http.reverse_proxy.upstream.hostport}
+}
+reverse_proxy /datadownload/* mobiapi:8080 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
 file_server
