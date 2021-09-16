@@ -215,7 +215,8 @@ Then you run the API with the following. Make sure to set all passwords correctl
 ```bash
 docker run -d \
     -v path/to/folder/or/volume:/usr/src/app/logs \
-	  --net=mobinet \
+    -v path/to/folder/or/volume:/usr/src/app/tmp \
+	--net=mobinet \
     -e WEB_CLUSTER=true \
     -e LOGS_FOLDER=logs \
     -e LOGS_ROTATIONSIZE=5M \
