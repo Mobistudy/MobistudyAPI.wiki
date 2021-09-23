@@ -216,17 +216,18 @@ Then you run the API with the following. Make sure to set all passwords correctl
 docker run -d \
     -v path/to/folder/or/volume:/usr/src/app/logs \
     -v path/to/folder/or/volume:/usr/src/app/tmp \
+    -v path/to/folder/or/volume:/usr/src/app/tasksuploads \
 	--net=mobinet \
     -e WEB_CLUSTER=true \
     -e LOGS_FOLDER=logs \
     -e LOGS_ROTATIONSIZE=5M \
-	  -e LOGS_LEVEL=30 \
+	-e LOGS_LEVEL=30 \
     -e AUTH_SECRET=xxxxx \
     -e AUTH_TOKEN_EXPIRES="30 days" \
-	  -e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
-	  -e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
-	  -e DB_HOST=mobidb \
-	  -e DB_PORT=8529 \
+	-e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
+	-e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
+	-e DB_HOST=mobidb \
+	-e DB_PORT=8529 \
     -e DB_NAME=mobistudy \
     -e DB_USER=mobistudy \
     -e DB_PASSWORD=xxxxxxxxx \
@@ -241,15 +242,59 @@ If you connect to host/api you should now see a reply.
 Notice that we did specify the DB host as `mobidb`, which is automatically created by Docker within the network.
 
 
-If you have the logs stored in a volume and want to look into the logs, you can list the files with:
+### Mount points
+
+There are 3 folders where data is stored:
+
+- /usr/src/app/logs
+- /usr/src/app/tmp
+- /usr/src/app/tasksuploads
+
+You can mount them on a local folder or a Docker volume. Make sure those are in an encrypted disk or folder!
+
+If you use Docker volumes and want to look into them, you can list the files with:
 ```bash
-docker run --rm -i -v=mobistudylogsvolume:/tmp/myvolume busybox find /tmp/myvolume
+docker run --rm -i -v=volumeName:/tmp/myvolume busybox find /tmp/myvolume
 ```
 And open one file with:
 ```bash
-docker run --rm -i -v=mobistudylogsvolume:/tmp/myvolume busybox cat /tmp/myvolume/app.log
+docker run --rm -i -v=volumeName:/tmp/myvolume busybox cat /tmp/myvolume/app.log
 ```
 
+### Configuration variables
+
+You can pass configuration variables as environemnt variables, or as in a configuration file or as Docker secrets.
+This is the full list of variables:
+
+| Variable           | Type    | Default     | Secret |
+|--------------------|---------|-------------|--------|
+| WEB_PORT           | integer | 8080        | NO     |
+| WEB_CLUSTER        | boolean | true        | NO     |
+| LOGS_FOLDER        | string  | 'logs'      | NO     |
+| LOGS_ROTATIONSIZE  | string  | '1M'        | NO     |
+| LOGS_CONSOLE       | boolean | false       | NO     |
+| LOGS_LEVEL         | integer | 30          | NO     |
+| AUTH_SECRET        | string  | NA          | YES    |
+| AUTH_TOKEN_EXPIRES | string  | '30 days'   | NO     |
+| AUTH_ADMIN_EMAIL   | string  | NA          | YES    |
+| AUTH_ADMIN_PASSWORD| string  | NA          | YES    |
+| DB_HOST            | string  | 'localhost' | NO     |
+| DB_PORT            | integer | 8529        | NO     |
+| DB_NAME            | string  | NA          | YES    |
+| DB_USER            | string  | NA          | YES    |
+| DB_PASSWORD        | string  | NA          | YES    |
+| OUTLOOK_USER       | string  | NA          | YES    |
+| OUTLOOK_PASSWORD   | string  | NA          | YES    |
+| OUTLOOK_EMAIL      | string  | NA          | NO     |
+| OWP_API_KEY        | string  | NA          | YES    |
+| AMBEE_API_KEY      | string  | NA          | YES    |
+
+AUTH_ADMIN_EMAIL and AUTH_ADMIN_PASSWORD are used at the first start, to generate
+an admin user that can be used to access the website the first time.
+
+In a production environment, it is recommendable to use Docker secrets instead of
+environment variables when possible. The variables that can be passed as Docker
+secret are flagged in the "Secret" column.
 
 ## Add web interface and reverse proxy
 We will use Caddy as reverse proxy also because it support Letsencrypt certificates.
