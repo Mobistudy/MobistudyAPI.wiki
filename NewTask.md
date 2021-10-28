@@ -114,13 +114,13 @@ export default async function () {
       newtemperature = await DAO.createTemperatures(newtemperature)
       // also update task status
       let participant = await DAO.getParticipantByUserKey(req.user._key)
-      if (!participant) return res.status(404)
+      if (!participant) return res.sendStatus(404)
       let study = participant.studies.find((s) => {
         return s.studyKey === newanswer.studyKey
       })
-      if (!study) return res.status(400)
+      if (!study) return res.sendStatus(400)
       let taskItem = study.taskItemsConsent.find(ti => ti.taskId === newtemperature.taskId)
-      if (!taskItem) return res.status(400)
+      if (!taskItem) return res.sendStatus(400)
       taskItem.lastExecuted = newtemperature.createdTS
       // update the participant
       await DAO.replaceParticipant(participant._key, participant)

@@ -222,18 +222,23 @@ docker run -d \
     -e LOGS_FOLDER=logs \
     -e LOGS_ROTATIONSIZE=5M \
 	-e LOGS_LEVEL=30 \
-    -e AUTH_SECRET=xxxxx \
+    -e AUTH_SECRET="xxxxx" \
     -e AUTH_TOKEN_EXPIRES="30 days" \
 	-e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
 	-e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
-	-e DB_HOST=mobidb \
+	-e DB_HOST="mobidb" \
 	-e DB_PORT=8529 \
-    -e DB_NAME=mobistudy \
-    -e DB_USER=mobistudy \
-    -e DB_PASSWORD=xxxxxxxxx \
-    -e OUTLOOK_EMAIL=mobsitudy@mau.se\
-    -e OUTLOOK_USER=UUUUUUU \ 
-    -e OUTLOOK_PASSWORD=zzzzzzzz \
+    -e DB_NAME="mobistudy" \
+    -e DB_USER="mobistudy" \
+    -e DB_PASSWORD="xxxxxxxxx" \
+    -e OUTLOOK_EMAIL="mobsitudy@mobistudy.org"\
+    -e OUTLOOK_USER="UUUUUUU" \ 
+    -e OUTLOOK_PASSWORD="zzzzzzzz" \
+    -e OWP_API_KEY="qqqqqqqqq" \
+    -e AMBEE_API_KEY="ppppppppp" \
+    -e MSAFETY_WEBHOOKAUTHKEY="ssssssssss" \
+    -e MSAFETY_PUBLICKEY="pppppppppppp" \
+    -e MSAFETY_PRIVATEKEY="uuuuuuuuuuu" \
     --name mobiapi \
     mobistudyapi
 ```
@@ -266,28 +271,29 @@ docker run --rm -i -v=volumeName:/tmp/myvolume busybox cat /tmp/myvolume/app.log
 You can pass configuration variables as environemnt variables, or as in a configuration file or as Docker secrets.
 This is the full list of variables:
 
-| Variable           | Type    | Default     | Secret |
-|--------------------|---------|-------------|--------|
-| WEB_PORT           | integer | 8080        | NO     |
-| WEB_CLUSTER        | boolean | true        | NO     |
-| LOGS_FOLDER        | string  | 'logs'      | NO     |
-| LOGS_ROTATIONSIZE  | string  | '1M'        | NO     |
-| LOGS_CONSOLE       | boolean | false       | NO     |
-| LOGS_LEVEL         | integer | 30          | NO     |
-| AUTH_SECRET        | string  | NA          | YES    |
-| AUTH_TOKEN_EXPIRES | string  | '30 days'   | NO     |
-| AUTH_ADMIN_EMAIL   | string  | NA          | YES    |
-| AUTH_ADMIN_PASSWORD| string  | NA          | YES    |
-| DB_HOST            | string  | 'localhost' | NO     |
-| DB_PORT            | integer | 8529        | NO     |
-| DB_NAME            | string  | NA          | YES    |
-| DB_USER            | string  | NA          | YES    |
-| DB_PASSWORD        | string  | NA          | YES    |
-| OUTLOOK_USER       | string  | NA          | YES    |
-| OUTLOOK_PASSWORD   | string  | NA          | YES    |
-| OUTLOOK_EMAIL      | string  | NA          | NO     |
-| OWP_API_KEY        | string  | NA          | YES    |
-| AMBEE_API_KEY      | string  | NA          | YES    |
+| Variable               | Type    | Default     | Secret |
+|------------------------|---------|-------------|--------|
+| WEB_PORT               | integer | 8080        | NO     |
+| WEB_CLUSTER            | boolean | true        | NO     |
+| LOGS_FOLDER            | string  | 'logs'      | NO     |
+| LOGS_ROTATIONSIZE      | string  | '1M'        | NO     |
+| LOGS_CONSOLE           | boolean | false       | NO     |
+| LOGS_LEVEL             | integer | 30          | NO     |
+| AUTH_SECRET            | string  | NA          | YES    |
+| AUTH_TOKEN_EXPIRES     | string  | '30 days'   | NO     |
+| AUTH_ADMIN_EMAIL       | string  | NA          | YES    |
+| AUTH_ADMIN_PASSWORD    | string  | NA          | YES    |
+| DB_HOST                | string  | 'localhost' | NO     |
+| DB_PORT                | integer | 8529        | NO     |
+| DB_NAME                | string  | NA          | YES    |
+| DB_USER                | string  | NA          | YES    |
+| DB_PASSWORD            | string  | NA          | YES    |
+| OUTLOOK_USER           | string  | NA          | YES    |
+| OUTLOOK_PASSWORD       | string  | NA          | YES    |
+| OUTLOOK_EMAIL          | string  | NA          | NO     |
+| OWP_API_KEY            | string  | NA          | YES    |
+| AMBEE_API_KEY          | string  | NA          | YES    |
+| MSAFETY_WEBHOOKAUTHKEY | string  | NA          | YES    |
 
 AUTH_ADMIN_EMAIL and AUTH_ADMIN_PASSWORD are used at the first start, to generate
 an admin user that can be used to access the website the first time.
