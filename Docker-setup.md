@@ -90,6 +90,8 @@ git clone https://github.com/Mobistudy/MobistudyWeb.git ./WEB
 
 ### Create an encrypted volume
 
+#### Option 1: use veracrypt
+
 Download veracrypt console from: https://www.veracrypt.fr/en/Downloads.html
 
 Install the package if it exists (`sudo apt install ./name.deb`), or use the manual installation process otherwise.
@@ -127,6 +129,91 @@ chown :GROUP datamnt
 ```
 Now you should be able to cd into datamnt and read and write files there.
 
+#### Option 2: use LUKS-encrypted file container
+
+This approach treats a large file as if it were a separate physical disk, links it using a Linux loop device, and then encrypts it using the highly secure Linux Unified Key Setup (LUKS).
+
+Install the kernel modules:
+```sh
+sudo apt update
+sudo apt install cryptsetup -y
+```
+
+Create a file of 5GB for your data (this can take time):
+```sh
+sudo dd if=/dev/urandom of=/home/USER/mobistudy/encrypted_vault.img bs=1G count=5
+```
+
+Format the container with LUKS and make sure to write down the password. Choose a strong password.
+```sh
+sudo cryptsetup luksFormat /home/USER/mobistudy/encrypted_vault.img
+```
+
+Link the file to a virtual device:
+```sh
+sudo cryptsetup luksOpen /home/USER/mobistudy/encrypted_vault.img mobivault
+```
+
+Now the device is accessible at /dev/mapper/mobivault
+Add a file system on top:
+```sh
+sudo mkfs.ext4 /dev/mapper/mobivault
+```
+
+Create a mount point:
+```sh
+sudo mkdir /mnt/mobidata
+```
+
+Mount the volume:
+```sh
+sudo mount /dev/mapper/mobivault /mnt/mobidata
+```
+
+Give USER access to the data:
+```sh
+sudo chown -R USER:USER /mnt/mobidata
+```
+
+Now, to open the volume after reboot, you can use something like the following script:
+
+```bash
+#!/bin/bash
+
+# --- Configuration ---
+CONTAINER_FILE="/home/USER/mobistudy/encrypted_vault.img"
+MAPPED_NAME="mobivault"
+MOUNT_POINT="/mnt/mobidata"
+VAULT_USER="USER"
+
+echo "=== 🔒 Opening Encrypted Vault ==="
+
+# 1. Open the LUKS container
+echo "Enter LUKS Passphrase for $MAPPED_NAME:"
+sudo cryptsetup luksOpen $CONTAINER_FILE $MAPPED_NAME
+
+# Check if the luksOpen command was successful
+if [ $? -eq 0 ]; then
+    echo "LUKS container opened successfully. Mapping at /dev/mapper/$MAPPED_NAME."
+
+    # 2. Mount the decrypted device
+    echo "Mounting volume to $MOUNT_POINT..."
+    sudo mount /dev/mapper/$MAPPED_NAME $MOUNT_POINT
+
+    # 3. Correct ownership for user access
+    sudo chown -R $VAULT_USER:$VAULT_USER $MOUNT_POINT
+    echo "Volume mounted and ownership set for user $VAULT_USER."
+
+    echo "Vault is ready for use at $MOUNT_POINT"
+else
+    echo "ERROR: Failed to open LUKS container. Check your passphrase or file path."
+    exit 1
+fi
+```
+
+
+
+
 ### (optional) Tell docker to use the encrypted folder
 
 This may be needed if you want to keep data into containers or volumes.
@@ -135,6 +222,7 @@ Create a directory inside datamnt called docker
 ```bash
 mkdir docker
 ```
+
 
 Instructions taken from [here](https://www.guguweb.com/2019/02/07/how-to-move-docker-data-directory-to-another-location-on-ubuntu/):
 ```bash
@@ -178,7 +266,7 @@ docker run -e ARANGO_ROOT_PASSWORD=xxxxxxxxx -d \
       -v path/to/folder/or/volume:/var/lib/arangodb3 \
       --name mobidb \
       --net=mobinet \
-      arangodb:3.7
+      arangodb:3.10.3
 ```
 
 Check that it's runninng with:
@@ -214,34 +302,42 @@ docker build -t mobistudyapi .
 Then you run the API with the following. Make sure to set all passwords correctly
 ```bash
 docker run -d \
+    --net=mobinet \
     -v path/to/folder/or/volume:/usr/src/app/logs \
     -v path/to/folder/or/volume:/usr/src/app/tmp \
     -v path/to/folder/or/volume:/usr/src/app/tasksuploads \
-	--net=mobinet \
     -e WEB_CLUSTER=true \
+    -e WEB_PORT=80 \
+    -e CERT_KEY=path/to/pem.file \
+    -e CERT_FILE=path/to/cert.file \
     -e LOGS_FOLDER=logs \
     -e LOGS_ROTATIONSIZE=5M \
-	-e LOGS_LEVEL=30 \
-    -e AUTH_SECRET="xxxxx" \
+    -e LOGS_LEVEL=30 \
+    -e LOGS_CONSOLE=true \
+    -e LOGHTTP=false \
+    -e VALIDATE_SCHEMA=false \
+    -e AUTH_SECRET="xxxxxx" \
     -e AUTH_TOKEN_EXPIRES="30 days" \
-	-e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
-	-e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
-	-e DB_HOST="mobidb" \
-	-e DB_PORT=8529 \
+    -e AUTH_ADMIN_EMAIL="admin@mobistudy.org" \
+    -e AUTH_ADMIN_PASSWORD="aaaaaaaa" \
+    -e DB_HOST="mobidb" \
+    -e DB_PORT=8529 \
     -e DB_NAME="mobistudy" \
     -e DB_USER="mobistudy" \
     -e DB_PASSWORD="xxxxxxxxx" \
-    -e OUTLOOK_EMAIL="mobsitudy@mobistudy.org"\
-    -e OUTLOOK_USER="UUUUUUU" \ 
-    -e OUTLOOK_PASSWORD="zzzzzzzz" \
-    -e OWP_API_KEY="qqqqqqqqq" \
-    -e AMBEE_API_KEY="ppppppppp" \
-    -e MSAFETY_WEBHOOKAUTHKEY="ssssssssss" \
-    -e MSAFETY_PUBLICKEY="pppppppppppp" \
-    -e MSAFETY_PRIVATEKEY="uuuuuuuuuuu" \
+    -e SMTP_DISABLED=false \
+    -e SMTP_SERVER="smtp.xxxx.com" \
+    -e SMTP_EMAIL="mobsitudy@mobistudy.org"\
+    -e SMTP_USER="UUUUUUU" \ 
+    -e SMTP_PASSWORD="zzzzzzzz" \
+    -e ENVAPIS_DISABLED=false \
+    -e ENVAPIS_OWP_API_KEY="qqqqqqqqq" \
+    -e ENVAPIS_AMBEE_API_KEY="ppppppppp" \
     --name mobiapi \
     mobistudyapi
 ```
+
+
 If you connect to host/api you should now see a reply.
 
 Notice that we did specify the DB host as `mobidb`, which is automatically created by Docker within the network.
@@ -265,42 +361,6 @@ And open one file with:
 ```bash
 docker run --rm -i -v=volumeName:/tmp/myvolume busybox cat /tmp/myvolume/app.log
 ```
-
-### Configuration variables
-
-You can pass configuration variables as environemnt variables, or as in a configuration file or as Docker secrets.
-This is the full list of variables:
-
-| Variable               | Type    | Default     | Secret |
-|------------------------|---------|-------------|--------|
-| WEB_PORT               | integer | 8080        | NO     |
-| WEB_CLUSTER            | boolean | true        | NO     |
-| LOGS_FOLDER            | string  | 'logs'      | NO     |
-| LOGS_ROTATIONSIZE      | string  | '1M'        | NO     |
-| LOGS_CONSOLE           | boolean | false       | NO     |
-| LOGS_LEVEL             | integer | 30          | NO     |
-| AUTH_SECRET            | string  | NA          | YES    |
-| AUTH_TOKEN_EXPIRES     | string  | '30 days'   | NO     |
-| AUTH_ADMIN_EMAIL       | string  | NA          | YES    |
-| AUTH_ADMIN_PASSWORD    | string  | NA          | YES    |
-| DB_HOST                | string  | 'localhost' | NO     |
-| DB_PORT                | integer | 8529        | NO     |
-| DB_NAME                | string  | NA          | YES    |
-| DB_USER                | string  | NA          | YES    |
-| DB_PASSWORD            | string  | NA          | YES    |
-| OUTLOOK_USER           | string  | NA          | YES    |
-| OUTLOOK_PASSWORD       | string  | NA          | YES    |
-| OUTLOOK_EMAIL          | string  | NA          | NO     |
-| OWP_API_KEY            | string  | NA          | YES    |
-| AMBEE_API_KEY          | string  | NA          | YES    |
-| MSAFETY_WEBHOOKAUTHKEY | string  | NA          | YES    |
-
-AUTH_ADMIN_EMAIL and AUTH_ADMIN_PASSWORD are used at the first start, to generate
-an admin user that can be used to access the website the first time.
-
-In a production environment, it is recommendable to use Docker secrets instead of
-environment variables when possible. The variables that can be passed as Docker
-secret are flagged in the "Secret" column.
 
 ## Add web interface and reverse proxy
 We will use Caddy as reverse proxy also because it support Letsencrypt certificates.
