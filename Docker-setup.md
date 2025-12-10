@@ -386,10 +386,10 @@ encode zstd gzip
 ```
 
 Run it:
-```bash
+```sh
 docker run  -d \
 -p 80:80 \
--v path/to/Caddyfile:/etc/caddy/Caddyfile \
+-v path/to/folder/or/volume:/etc/caddy/ \
 -v path/to/folder/or/volume:/data \
 --net=mobinet \
 --name mobiweb \
