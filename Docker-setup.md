@@ -375,10 +375,10 @@ Then create a [caddyfile](https://caddyserver.com/docs/caddyfile) somewhere on y
 # Simple HTTP (not secure)
 :80
 root * /var/www
-reverse_proxy /api/* mobiapi:8080 {
+reverse_proxy /api/* mobiapi:80 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
-reverse_proxy /datadownload/* mobiapi:8080 {
+reverse_proxy /datadownload/* mobiapi:80 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
 file_server
@@ -401,10 +401,10 @@ To support Letsencrypt (assuming youor DNS is configured to app.mobistudy.org):
 ```
 app.mobistudy.org
 root * /var/www
-reverse_proxy /api/* mobiapi:8080 {
+reverse_proxy /api/* mobiapi:80 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
-reverse_proxy /datadownload/* mobiapi:8080 {
+reverse_proxy /datadownload/* mobiapi:80 {
  header_up Host {http.reverse_proxy.upstream.hostport}
 }
 file_server
