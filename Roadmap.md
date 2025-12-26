@@ -34,38 +34,37 @@ Roadmap for the whole project, including API, Web and App.
 
 ## Version 0.3.x
 
-- [ ] all data should be stored on file
-- [ ] common, simplified structure for tasks results
-- [ ] forms can be drafted and belong to teams
+- [X] all data should be stored on file
+- [X] common, simplified structure for tasks results
 - [X] tasks:
   - [X] finger tapping task
   - [X] timed up and go test
   - [X] drawing test
   - [X] vocalization test
-- [ ] audit log should not store results from tasks, just a link to where the data is
+- [X] audit log should not store results from tasks, just a link to where the data is
   
 ## Version 0.4.x
 
-- [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
 - [ ] test studies
+- [ ] test patients
 - [ ] patient's timeline on app (can use the audit log ?)
-- [ ] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
+- [X] migrate from moment to [Luxon](https://github.com/moment/luxon) or even [nothing](https://github.com/LyteFM/You-Dont-Need-Momentjs)
+- [X] generalised scoring for forms/questionnaires (a function that generates an array of scores + their names)
+- [ ] forms can be drafted and belong to teams
 
 ## Version 0.5.x
 
+- [ ] adopt [simple JSON notation](https://github.com/mpnally/Terrifically-Simple-JSON), get rid of `_key`
 - [ ] participants' access to the website
 - [ ] external integrations through a well-defined API (?)
 - [ ] add pictures and markdown text in questions and some fields
 - [ ] educational content, with markdown, pictures and links
 
-## Version 1.0.x (LAUNCH)
+## Version 1.0.x
 
 - [ ] independent security audit
-- [ ] have data collected in separate DB for each study, each study DB can be remote
-- [ ] generalised scoring for forms/questionnaires (a function that generates an array of scores + their names)
-- [ ] deepilnk for invitation study
 
-## Version 1.1.x (SPAGHETTI)
+## Version 1.1.x
 
 - [ ] marketplace where to sell/buy extra components
 - [ ] booking of appointments like with [GPs](https://developer.nhs.uk/gp-connect-specification-versions/) or with [commercial software](https://www.scheduleonce.com/integrations)
