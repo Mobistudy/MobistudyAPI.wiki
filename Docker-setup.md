@@ -269,6 +269,8 @@ docker run -e ARANGO_ROOT_PASSWORD=xxxxxxxxx -d \
       arangodb:3.10.3
 ```
 
+add `-p 127.0.0.1:8529:8529` to expose the database to the localhost. This will also allow you to tunnel it to a dev machine for testing/fixing issues.
+
 Check that it's runninng with:
 ```bash
 docker ps
@@ -279,6 +281,7 @@ Open the arango shell with:
 ```bash
 docker exec -it mobidb arangosh --server.password xxxxxxxxx 
 ```
+
 
 And then run the following script:
 ```javascript
